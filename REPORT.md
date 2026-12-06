@@ -16,7 +16,7 @@ Overfitting was diagnosed and fixed: the default RandomForest memorised the trai
 
 ## 3. Gap
 
-Every previously reported result on these patches comes from the same family: ResNet-18, trained from scratch (95.10%), frozen pretrained (95.37%) or fine-tuned (97.00%). That leaves three questions unanswered, and this project measures each of them instead of assuming an answer:
+Every previously reported result on these patches comes from the same family: ResNet-18, trained from scratch (95.10%), frozen pretrained (95.37%) or fine-tuned (97.00%). One prior notebook on this dataset also exists (ResNeXt50 embeddings + logistic regression); it is an embedding baseline, not a handcrafted-feature model, so the handcrafted question below is still unanswered. That leaves three questions unanswered, and this project measures each of them instead of assuming an answer:
 
 - **How far do handcrafted features get?** Colour and texture are the physical signal in a satellite patch — red separates the classes by up to 146.65 grey levels, and the excess-green index separates vegetation from built ground — but no lightweight model result exists to say what accuracy that signal alone supports.
 - **Where exactly do the errors sit?** A single accuracy number hides which classes confuse each other and whether mixed-pixel (low-purity) patches are the cause. The gap is per-class: Tree Cover is the weakest class (0.9296) and Built-up is perfect (68 of 68).
@@ -122,9 +122,9 @@ Colour ratios and indices by class (means):
 Texture (50 sampled training patches per class):
 
 | Class | LBP uniform share | Edge mean | Edge std |
-|---|---|---|---|
+|---|---|---|---|---|
 | Bare_Sparse_Vegetation | 0.8774 | 0.0331 | 0.0238 |
-| Built_Up | 0.8582 | 0.0707 | 0.0449 |
+| Built_Up | 0.8582 | 0.0707 | 0.0447 |
 | Cropland | 0.8720 | 0.0283 | 0.0274 |
 | Permanent_Water | 0.8457 | 0.0156 | 0.0192 |
 | Tree_Cover | 0.8772 | 0.0383 | 0.0328 |
@@ -154,11 +154,13 @@ Edge density is highest for Built-up and lowest for Permanent Water, matching wh
 | RandomForest default | 1.0000 | 0.9581 | 0.9401 | 0.9510 | 0.9517 |
 | RandomForest regularised | 0.9813 | 0.9507 | 0.9455 | 0.9537 | 0.9540 |
 | XGBoost | 1.0000 | 0.9621 | 0.9264 | 0.9646 | 0.9650 |
-| **XGBoost regularised** | **1.0000** | **0.9598** | **0.9292** | **0.9673** | **0.9677** |
+| **XGBoost regularised** | **1.0000** | **0.9598 ± 0.0113** | **0.9292** | **0.9673** | **0.9677** |
 | kNN k=5 screening | 0.9660 | 0.9479 | 0.8910 | 0.9319 | 0.9330 |
 | MLP screening | 1.0000 | 0.9700 | 0.9455 | 0.9564 | 0.9567 |
 
 Best model by test accuracy: **XGBoost regularised** (200 trees, max depth 4, learning rate 0.05, subsample 0.8, colsample_bytree 0.8, reg_lambda 5.0). It ties SVM RBF on test accuracy (0.9673) and wins the tie-break on macro-F1 (0.9677 vs 0.9673). SVM has the best CV (0.9660); the MLP screening run has the best screening CV (0.9700) but lower test accuracy (0.9564). Accuracy is the headline metric for this balanced 5-class task, reported with macro-F1 alongside it.
+
+Best-model CV in full: fold scores 0.9440, 0.9694, 0.9660, mean **0.9598 ± 0.0113** (population standard deviation). Per-fold scores and the standard deviation are recorded in `results_summary.csv`; see Section 8 for how they were obtained.
 
 ### 7.2 Per-class results, best model (test set, n = 367)
 
@@ -189,7 +191,7 @@ The 128x128 version improves test accuracy by 0.0055 while CV is flat (0.9598 to
 ### 7.4 Purity does not predict errors
 
 | Purity band | Test accuracy | Images |
-|---|---|---|
+|---|---|---|---|
 | 90–101% | 0.9669 | 242 |
 | 80–90% | 0.9403 | 67 |
 | 72–80% | 1.0000 | 58 |
@@ -210,7 +212,9 @@ Tree Cover is the weakest class (0.9296) and also has the lowest mean purity (85
 
 ### Cross-validation
 
-3-fold stratified cross-validation on the 1,766-image training set only, scored by accuracy. Best model (XGBoost regularised): CV 0.9598. Best CV overall: SVM RBF 0.9660; MLP screening 0.9700.
+3-fold stratified cross-validation on the 1,766-image training set only, scored by accuracy. Best model (XGBoost regularised): CV **0.9598 ± 0.0113** (population standard deviation), from fold scores **0.9440, 0.9694, 0.9660**. Best CV overall: SVM RBF 0.9660; MLP screening 0.9700.
+
+**How the fold scores were obtained, disclosed here.** The published run printed the CV mean only, so the per-fold scores and standard deviation were not in the notebook, the screening script, or the results file. They come from a local verification re-run of the identical 3-fold protocol on 6 December 2026: the same `features_64.csv` table, the same grouped train split, the same model (XGBoost, 200 trees, max depth 4, learning rate 0.05, subsample 0.8, colsample_bytree 0.8, reg_lambda 5.0, random_state 42) and the same `StratifiedKFold(3, shuffle=True, random_state=42)` split. The re-run reproduced the published numbers exactly — CV mean 0.9598 (difference 0.00e+00), val 0.9292, test 0.9673, macro-F1 0.9677 — so the fold scores (0.9440, 0.9694, 0.9660) and standard deviation (0.0113) describe the same run, not a new experiment. The published notebook itself was not changed. The fold scores and standard deviation are also recorded in `results_summary.csv` for the best model only; the other models' fold scores were never printed and remain unrecorded.
 
 ### Learning curve (XGBoost regularised, 3-fold CV on train)
 
@@ -228,14 +232,14 @@ Train accuracy stays near 1.0000 at every size (the trees memorise train), but C
 
 ### Train/test gap and over/underfit verdict
 
-- Best model CV (train only): **0.9598**
+- Best model CV (train only): **0.9598 ± 0.0113** (folds 0.9440, 0.9694, 0.9660)
 - Best model held-out test: **0.9673**
 - Gap: **-0.0075** — test slightly above CV, in the honest direction.
 
 **Verdict: mildly overfit on train, not overfit where it matters.** Train accuracy is 1.0000, so the trees do memorise the training set, but CV (0.9598) and test (0.9673) agree closely, and the gap between them is within noise. The fixes applied and their before/after numbers:
 
 | Model | Before (train / CV / val / test / gap) | After fix (train / CV / val / test / gap) |
-|---|---|---|
+|---|---|---|---|
 | RandomForest | 1.0000 / 0.9581 / 0.9401 / 0.9510 / 0.0490 | 0.9813 / 0.9507 / 0.9455 / 0.9537 / 0.0276 |
 | XGBoost | 1.0000 / 0.9621 / 0.9264 / 0.9646 / 0.0354 | 1.0000 / 0.9598 / 0.9292 / 0.9673 / 0.0327 |
 
@@ -273,6 +277,7 @@ The best model (XGBoost regularised, test accuracy 0.9673) predicts the first 3 
 4. **Test the other 128 version.** The standard 128x128 version has its own split assignments; running the same model on it checks whether the +0.0055 gain is about resolution or about the split.
 5. **Calibrate the probabilities.** The model outputs class probabilities; a calibration check (and a reject option for low-confidence patches) would make the classifier usable where a wrong label costs more than a skipped one.
 6. **Per-class feature analysis.** Which of the 48 features separate Tree Cover from Cropland? A per-class importance check would tell whether the confusion is a feature gap or a label-purity gap.
+7. **Record per-fold CV scores and the CV standard deviation.** ✅ Done 6 December 2026: a local verification re-run of the identical 3-fold protocol printed the best model's fold scores (0.9440, 0.9694, 0.9660) and standard deviation (0.0113), reproduced the published CV mean exactly, and the folds/std were added to `results_summary.csv` and Section 8.
 
 ## 11. References
 
@@ -289,6 +294,6 @@ The best model (XGBoost regularised, test accuracy 0.9673) predicts the first 3 
 - **Features:** `features_64.csv` and `features_128.csv` are the cached 48-feature tables (2,500 rows each). The notebook loads a cache when the image inventory matches; the 128x128 images themselves are not staged, so the resolution check runs from the `features_128.csv` cache.
 - **Environment:** Python 3 with pandas, NumPy, matplotlib, scikit-learn, XGBoost, scikit-image and Pillow. All randomness is seeded (seed 42).
 - **Splits and validation:** the dataset's own grouped splits (train 1,766 / val 367 / test 367, 50 geographic groups, zero overlap); 3-fold stratified cross-validation on the training set only; StandardScaler fit on train only.
-- **Results file:** `results_summary.csv` records the per-model train, CV, val, test and macro-F1 scores. Every number in this report comes from the notebook's stored outputs or from that file.
+- **Results file:** `results_summary.csv` records the per-model train, CV, val, test and macro-F1 scores, plus the best model's CV fold scores and standard deviation. Every number in this report comes from the notebook's stored outputs or from that file.
 - **Figures:** `figures/` holds the 8 PNGs extracted from the notebook's stored image outputs (purity distribution, patch locations, sample patches, mean RGB by class, excess green by class, correlation heatmap, learning curve, confusion matrix).
 - **Re-run:** open the notebook, download the dataset into `data/` beside it (see above), run all cells top to bottom. The final cell prints the 3-sample prediction demo; the quality-gate cells print the test accuracy, macro-F1, CV, resolution comparison and the verdict.
