@@ -84,3 +84,9 @@ Confusion matrix, XGBoost regularised, test set (n = 367) — Built-up perfect, 
 2. Python 3 with pandas, NumPy, matplotlib, scikit-learn, XGBoost, scikit-image and Pillow.
 3. The notebook reads the images from `data/` (its own folder) and loads `features_64.csv` / `features_128.csv` from the cache when the image inventory matches.
 4. Run all cells top to bottom. The quality-gate cell prints the test accuracy, macro-F1, CV, resolution comparison and the verdict; the last cell prints the 3-sample prediction demo.
+
+---
+
+**Author:** Muhammad Zain Mushtaq — AI/ML Engineer & Data Scientist, Multan, Pakistan
+
+**Portfolio:** [zainmushtaq9.github.io](https://zainmushtaq9.github.io/) · **Project page:** [Satellite Land Cover Classification](https://zainmushtaq9.github.io/projects/satellite-land-cover-classification.html) · **LinkedIn:** [Muhammad Zain Mushtaq](https://www.linkedin.com/in/muhammad-zain-mushtaq-ab54871b2)
